@@ -76,12 +76,22 @@ export function sortByBaseAndModifier(items: ItemStats[]): ItemStats[] {
   });
 }
 
+/** 倍率（"(xN)" の N）ごとの内訳 */
+export interface EventItemBreakdown {
+  multiplier: number;
+  totalRuns: number;
+  totalSlots: number;
+  slots: number;
+  base: number;
+}
+
 export interface EventItemExpected {
   baseName: string;
   totalRuns: number;
   totalSlots: number;
   slots: number;
   base: number;
+  breakdown: EventItemBreakdown[];
 }
 
 /**
@@ -92,14 +102,12 @@ export interface EventItemExpected {
  * - `base`: 1周あたりの期待獲得数（枠数 × 個数の合計）
  * - `totalSlots`: 全報告の合計ドロップ枠数
  * - `totalRuns`: 合算に用いた最大周回数（キーごとのずれを MAX で吸収）
+ * - `breakdown`: 倍率ごとの内訳（倍率の昇順）。`slots` と `base` は合計すると全体の値に一致する
  *
  * @param eventItems `classifyStats()` で分類されたイベントアイテムの統計リスト
  */
 export function calcEventItemExpected(eventItems: ItemStats[]): EventItemExpected[] {
-  const grouped = new Map<
-    string,
-    { slots: number; base: number; totalRuns: number; totalSlots: number }
-  >();
+  const grouped = new Map<string, EventItemExpected>();
 
   for (const s of eventItems) {
     if (s.totalRuns === 0) continue;
@@ -107,7 +115,14 @@ export function calcEventItemExpected(eventItems: ItemStats[]): EventItemExpecte
     const multiplier = extractModifier(s.itemName);
     const slotsPerRun = s.totalDrops / s.totalRuns;
 
-    const entry = grouped.get(baseName) ?? { slots: 0, base: 0, totalRuns: 0, totalSlots: 0 };
+    const entry = grouped.get(baseName) ?? {
+      baseName,
+      totalRuns: 0,
+      totalSlots: 0,
+      slots: 0,
+      base: 0,
+      breakdown: [],
+    };
     entry.slots += slotsPerRun;
     entry.base += slotsPerRun * multiplier;
     entry.totalSlots += s.totalDrops;
@@ -115,16 +130,20 @@ export function calcEventItemExpected(eventItems: ItemStats[]): EventItemExpecte
     // 一部の報告でいずれかのキーが未入力だと aggregate() がその報告の値を null 扱いにするため
     // totalRuns がキーごとにずれる場合がある。その際は最大値を採用する。
     entry.totalRuns = Math.max(entry.totalRuns, s.totalRuns);
+    entry.breakdown.push({
+      multiplier,
+      totalRuns: s.totalRuns,
+      totalSlots: s.totalDrops,
+      slots: slotsPerRun,
+      base: slotsPerRun * multiplier,
+    });
     grouped.set(baseName, entry);
   }
 
-  return [...grouped.entries()]
-    .map(([baseName, { slots, base, totalRuns, totalSlots }]) => ({
-      baseName,
-      totalRuns,
-      totalSlots,
-      slots,
-      base,
+  return [...grouped.values()]
+    .map((entry) => ({
+      ...entry,
+      breakdown: entry.breakdown.sort((a, b) => a.multiplier - b.multiplier),
     }))
     .sort((a, b) => a.baseName.localeCompare(b.baseName));
 }
