@@ -166,6 +166,17 @@ describe("calcEventItemExpected", () => {
     expect(result[0].totalRuns).toBe(100);
   });
 
+  test("倍率ごとの内訳を昇順で返し、合計が全体の値に一致する", () => {
+    const items = [makeStats("Wくつした(x4)", 150, 150), makeStats("Wくつした(x3)", 1491, 150)];
+    const [result] = calcEventItemExpected(items);
+    expect(result.breakdown.map((b) => b.multiplier)).toEqual([3, 4]);
+    expect(result.breakdown.map((b) => b.totalSlots)).toEqual([1491, 150]);
+    expect(result.breakdown[0].base).toBeCloseTo(29.82);
+    expect(result.breakdown[1].base).toBeCloseTo(4);
+    expect(result.slots).toBeCloseTo(10.94);
+    expect(result.base).toBeCloseTo(33.82);
+  });
+
   test("totalRuns=0 のアイテムをスキップする", () => {
     const items = [makeStats("ぐん肥(x1)", 0, 0)];
     const result = calcEventItemExpected(items);
