@@ -45,6 +45,7 @@ jobs:
           VITE_COGNITO_USER_POOL_ID: ${{ vars.VITE_COGNITO_USER_POOL_ID }}
           VITE_COGNITO_CLIENT_ID: ${{ vars.VITE_COGNITO_CLIENT_ID }}
           VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_DATA_URL: ${{ vars.VITE_DATA_URL }}
 
       - name: Combine artifacts
         run: |
